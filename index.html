@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rakuten Trade Assistant - 100M Project</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo-icon">🚀</div>
+                <h1>100M Assistant</h1>
+            </div>
+            <nav class="nav-menu">
+                <button class="nav-item active" data-target="dashboard">
+                    <span class="icon">📈</span> ダッシュボード
+                </button>
+                <button class="nav-item" data-target="calculator">
+                    <span class="icon">🧮</span> 資金管理ツール
+                </button>
+                <button class="nav-item" data-target="settings">
+                    <span class="icon">⚙️</span> プロジェクト設定
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="branding">Rakuten Trade Optimization<br>&copy; 2026</div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <h2 id="page-title">ダッシュボード</h2>
+                <div class="current-date" id="current-date">--/--/--</div>
+            </header>
+
+            <!-- Views -->
+            <div class="views">
+                <!-- Dashboard View -->
+                <section id="dashboard" class="view active">
+                    <!-- Top Summary Cards -->
+                    <div class="summary-cards">
+                        <div class="card glass-card">
+                            <div class="card-icon blue">🎯</div>
+                            <div class="card-title">最終目標 (Target 1億円)</div>
+                            <div class="card-value highlight-blue">100,000,000<span class="currency">円</span></div>
+                            <div class="card-subtitle">達成期限: <span id="dash-target-date">未設定</span></div>
+                        </div>
+                        <div class="card glass-card">
+                            <div class="card-icon green">💰</div>
+                            <div class="card-title">現在総資産</div>
+                            <div class="card-value highlight-green" id="dash-current-asset">0<span class="currency">円</span></div>
+                            <div class="card-subtitle">進捗率: <span id="dash-progress" class="badge">0.00%</span></div>
+                        </div>
+                        <div class="card glass-card">
+                            <div class="card-icon yellow">📅</div>
+                            <div class="card-title">当月のマイルストーン</div>
+                            <div class="card-value" id="dash-month-target">0<span class="currency">円</span></div>
+                            <div class="card-subtitle">必要月利: <span id="dash-req-monthly-return">--%</span></div>
+                        </div>
+                        <div class="card glass-card">
+                            <div class="card-icon purple">⚖️</div>
+                            <div class="card-title">目標との乖離</div>
+                            <div class="card-value" id="dash-month-diff">0<span class="currency">円</span></div>
+                            <div class="card-subtitle" id="dash-month-diff-sub">理想ペースに対して</div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Area -->
+                    <div class="charts-area">
+                        <div class="chart-container glass-card">
+                            <div class="chart-header">
+                                <h3>10年複利成長カーブ (The 100M Path)</h3>
+                                <div class="chart-legend">
+                                    <span class="legend-item"><span class="dot target"></span>目標 (Target)</span>
+                                    <span class="legend-item"><span class="dot actual"></span>実績 (Actual)</span>
+                                </div>
+                            </div>
+                            <div class="canvas-wrapper">
+                                <canvas id="growthChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="action-card glass-card">
+                            <h3>資産データの更新</h3>
+                            <p class="description">本日のマーケット終了後の楽天証券口座の総資産を入力してください。</p>
+                            
+                            <div class="form-group mt-3">
+                                <label for="update-asset-date">記録日</label>
+                                <input type="date" id="update-asset-date">
+                            </div>
+                            <div class="form-group">
+                                <label for="update-asset-value">総資金 (円)</label>
+                                <input type="number" id="update-asset-value" placeholder="例: 1550000" step="1">
+                            </div>
+                            <button class="btn btn-primary" id="btn-update-asset">
+                                <span class="btn-icon">💾</span> 資産を記録する
+                            </button>
+                            
+                            <div class="recent-history mt-4">
+                                <h4>最近の履歴 (Past 5 days)</h4>
+                                <ul id="asset-history-list" class="history-list">
+                                    <!-- History items generated by JS -->
+                                    <li class="empty-state">データがありません</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Calculator View -->
+                <section id="calculator" class="view">
+                    <div class="calc-grid">
+                        <div class="glass-card form-panel">
+                            <h3>ポジションサイズ・リスク計算機</h3>
+                            <p class="description">一回のトレードでの損失許容額から、購入可能な「最適株数」を算出します。大負けを避けるための必須ツールです。</p>
+                            
+                            <div class="form-section mt-4">
+                                <h4>1. 資金とリスクの設定</h4>
+                                <div class="form-group">
+                                    <label for="calc-total-asset">運用中の総資産 (円)</label>
+                                    <input type="number" id="calc-total-asset" placeholder="自動設定されます">
+                                </div>
+                                <div class="form-group">
+                                    <label for="calc-risk-percent">1トレードの許容リスク (%)</label>
+                                    <div class="input-with-hint">
+                                        <input type="number" id="calc-risk-percent" value="2.0" step="0.1" min="0.1" max="100">
+                                        <div class="hint-box">最大損失: <strong id="calc-risk-amount" class="highlight-red">0円</strong>以内</div>
+                                    </div>
+                                    <span class="help-text">💡 1回の負けで総資産の1〜2%の損失に抑えるのが推奨です。</span>
+                                </div>
+                            </div>
+                            
+                            <div class="form-section mt-4">
+                                <h4>2. トレードの想定</h4>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="calc-entry-price">エントリー価格（買値）</label>
+                                        <input type="number" id="calc-entry-price" placeholder="例: 1500" step="0.1">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="calc-stop-price">損切り価格（逆指値）</label>
+                                        <input type="number" id="calc-stop-price" placeholder="例: 1450" step="0.1">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary btn-large mt-3" id="btn-calculate">
+                                <span class="btn-icon">✨</span> 最適購入株数を計算
+                            </button>
+                        </div>
+                        
+                        <div class="glass-card result-panel">
+                            <h3>計算結果</h3>
+                            <div class="result-box glow-effect">
+                                <div class="result-label">推奨購入株数</div>
+                                <div class="result-value highlight-blue" id="res-shares">0 <span class="unit">株</span></div>
+                            </div>
+                            
+                            <div class="result-breakdown mt-4">
+                                <div class="detail-row">
+                                    <span>必要購入金額 (拘束資金)</span>
+                                    <span id="res-exposure" class="strong">0 円</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span>資金拘束率</span>
+                                    <span id="res-exposure-percent">0.0%</span>
+                                </div>
+                                <div class="divider"></div>
+                                <div class="detail-row">
+                                    <span>損失幅 (1株あたり)</span>
+                                    <span id="res-loss-per-share">0 円</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span>想定最大損失額</span>
+                                    <span id="res-max-loss" class="highlight-red-text">-0 円</span>
+                                </div>
+                            </div>
+                            
+                            <div class="warning-alert" id="calc-warning" style="display: none;">
+                                ⚠️ 損失幅が0以下、または資金以上の購入になります。数値を再確認してください。
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Settings View -->
+                <section id="settings" class="view">
+                    <div class="glass-card settings-panel">
+                        <h3>プロジェクト初期設定</h3>
+                        <p class="description">「10年で1億円」達成のための基本条件を設定します。ここに入力した情報をもとに複利カーブが描画されます。</p>
+                        
+                        <div class="form-grid mt-4">
+                            <div class="form-group">
+                                <label for="set-start-date">プロジェクト開始日</label>
+                                <input type="date" id="set-start-date">
+                            </div>
+                            <div class="form-group">
+                                <label for="set-initial-capital">初期スタート資金 (円)</label>
+                                <input type="number" id="set-initial-capital" value="1000000" min="100000" step="10000">
+                            </div>
+                            <div class="form-group">
+                                <label for="set-target-capital">最終目標金額 (円)</label>
+                                <input type="number" id="set-target-capital" value="100000000" readonly class="readonly-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="set-years">目標期間 (年)</label>
+                                <input type="number" id="set-years" value="10" readonly class="readonly-input">
+                            </div>
+                        </div>
+                        
+                        <div class="alert-info info-box mt-4">
+                            <div class="info-title">📊 1億円達成に必要な要求利回り</div>
+                            <div class="info-metrics">
+                                <div class="metric">
+                                    <span class="m-label">必要 年利</span>
+                                    <span class="m-value highlight-blue" id="set-req-yearly">0%</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="m-label">必要 月利</span>
+                                    <span class="m-value highlight-blue" id="set-req-monthly">0%</span>
+                                </div>
+                            </div>
+                            <p class="info-desc">このペースを毎月・毎年維持することで、複利効果により10年で1億円に到達します。</p>
+                        </div>
+                        
+                        <div class="actions mt-5">
+                            <button class="btn btn-primary" id="btn-save-settings">保存して開始する</button>
+                            <button class="btn btn-outline ml-3" id="btn-dev-mockup">機能デモ用テストデータを入力 (Debug)</button>
+                        </div>
+                        
+                        <div class="danger-zone mt-5">
+                            <h4>危険な操作</h4>
+                            <p>すべての履歴データと設定をブラウザから削除します。元に戻すことはできません。</p>
+                            <button class="btn btn-danger" id="btn-reset-all">データを全消去する</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">保存されました</div>
+
+    <script src="app.js"></script>
+</body>
+</html>
