@@ -1,5 +1,62 @@
-// === Constants & State ===
 const STORAGE_KEY = 'rakuten_trade_100m_data';
+
+// Recommendations Data
+const RECOMMENDATIONS = [
+    {
+        id: 'sp500',
+        name: 'eMAXIS Slim 米国株式 (S&P500)',
+        type: '国内投資信託',
+        cagr: 0.09, // 9%
+        feeType: 'domestic_fund',
+        basis: '米国の主要500社に分散投資。過去数十年にわたり平均年利7〜10%の安定した成長を続けており、長期投資の王道です。信託報酬も極めて低く初心者向け。',
+        feeDesc: '買付手数料 0円'
+    },
+    {
+        id: 'ndxq',
+        name: 'eMAXIS Slim NASDAQ100インデックス',
+        type: '国内投資信託',
+        cagr: 0.14, // 14%
+        feeType: 'domestic_fund',
+        basis: 'ハイテク企業中心のNASDAQ100に連動。S&P500よりボラティリティ（変動）が激しいものの、AIやIT革命を牽引する企業への集中投資により長期的なハイリターンが期待できます。',
+        feeDesc: '買付手数料 0円'
+    },
+    {
+        id: 'fang',
+        name: 'iFreeNEXT FANG+インデックス',
+        type: '国内投資信託',
+        cagr: 0.20, // 20%
+        feeType: 'domestic_fund',
+        basis: '米国の巨大IT企業（マグニフィセント・セブン＋α）の10社に均等投資。少数の最強銘柄に集中するため値動きは激しいですが、爆発的な成長力があります。100M狙いのブースターとして人気。',
+        feeDesc: '買付手数料 0円'
+    },
+    {
+        id: 'vti',
+        name: 'Vanguard Total Stock Market (VTI)',
+        type: '米国ETF',
+        cagr: 0.085, // 8.5%
+        feeType: 'us_stock_free', // 楽天証券は一部ETF買付無料
+        basis: '米国市場の上場企業ほぼすべて（約4000社）に投資。S&P500よりもさらに広範な分散が効いており、中小型株の成長も取り込めます。（※楽天証券では現在VTI等主要ETFの買付手数料が無料です）',
+        feeDesc: '買付手数料 無料 (楽天ETF無料プログラム)'
+    },
+    {
+        id: 'nvda',
+        name: 'NVIDIA (エヌビディア)',
+        type: '米国個別株',
+        cagr: 0.35, // 35% (ハイリスク設定)
+        feeType: 'us_stock',
+        basis: 'AI半導体で市場を独占中。驚異的な決算を出し続けており短期的にも大きな値幅が狙えますが、個別株特有の暴落リスクも伴うため、全体の10%〜20%程度のスパイスとしての投資を推奨します。',
+        feeDesc: '取引手数料 0.495% (最大22米ドル)'
+    },
+    {
+        id: 'jpy_highdiv',
+        name: '三菱UFJフィナンシャルG',
+        type: '国内個別株 (高配当)',
+        cagr: 0.07, // 7%
+        feeType: 'domestic_stock',
+        basis: '日本のメガバンク。安定した業績と高い配当利回りが魅力。楽天証券のゼロコースなら国内株の手数料が無料。長期増配を狙いながら、下落相場でのクッション役になります。',
+        feeDesc: '取引手数料 0円 (ゼロコース適用)'
+    }
+];
 
 // Default State
 let appData = {
@@ -13,6 +70,7 @@ let appData = {
 };
 
 let growthChartInstance = null;
+let currentSelectedStock = null;
 
 // Formatter
 const formatCurrency = (num) => new Intl.NumberFormat('ja-JP').format(num);
@@ -25,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSettingsView();
     initAssetUpdateView();
     initCalculatorView();
+    initRecommendationsView();
     updateDashboard();
     
     // Set current date in topbar
@@ -90,6 +149,8 @@ function initNavigation() {
                 const currentAsset = getCurrentAsset();
                 document.getElementById('calc-total-asset').value = currentAsset;
                 calculatePosition();
+            } else if (targetId === 'recommendations') {
+                // Initial render of recommendations if needed
             }
         });
     });
@@ -516,4 +577,122 @@ function updateSettingsReturnsLive() {
         document.getElementById('set-req-yearly').textContent = formatPercent(annualReturn);
         document.getElementById('set-req-monthly').textContent = formatPercent(monthlyReturn);
     }
+}
+
+// === Recommendations Simulator ===
+function initRecommendationsView() {
+    renderRecommendations();
+    
+    document.getElementById('btn-run-sim').addEventListener('click', runSimulation);
+    
+    ['sim-amount', 'sim-months', 'sim-tax-type'].forEach(id => {
+        document.getElementById(id).addEventListener('input', runSimulation);
+        document.getElementById(id).addEventListener('change', runSimulation);
+    });
+}
+
+function renderRecommendations() {
+    const listEl = document.getElementById('stock-list');
+    listEl.innerHTML = '';
+    
+    RECOMMENDATIONS.forEach((stock, idx) => {
+        const itemEl = document.createElement('div');
+        itemEl.className = 'stock-item';
+        itemEl.dataset.id = stock.id;
+        
+        itemEl.innerHTML = `
+            <div class="stock-header">
+                <span class="stock-name">${stock.name}</span>
+                <span class="stock-cagr">想定年利 ${formatPercent(stock.cagr)}</span>
+            </div>
+            <div class="stock-type">${stock.type}</div>
+            <div class="stock-desc">${stock.basis}</div>
+        `;
+        
+        itemEl.addEventListener('click', () => {
+            // Remove active from all
+            document.querySelectorAll('.stock-item').forEach(el => el.classList.remove('active'));
+            itemEl.classList.add('active');
+            
+            selectStock(stock);
+        });
+        
+        listEl.appendChild(itemEl);
+        
+        // Auto-select first
+        if (idx === 0) itemEl.click();
+    });
+}
+
+function selectStock(stock) {
+    currentSelectedStock = stock;
+    
+    const infoEl = document.getElementById('sim-stock-info');
+    infoEl.innerHTML = `
+        <div style="font-size:16px; font-weight:700; color:var(--text-primary); margin-bottom: 4px;">選択中: ${stock.name}</div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom: 8px;">想定年間成長率 (CAGR): <strong class="highlight-green-text">${formatPercent(stock.cagr)}</strong></div>
+        <div style="font-size:12px; color:var(--accent-blue); padding: 6px 10px; background:var(--accent-blue-dim); border-radius:4px; display:inline-block;">
+            手数料特性: ${stock.feeDesc}
+        </div>
+    `;
+    
+    document.getElementById('sim-form').style.display = 'block';
+    
+    runSimulation();
+}
+
+function runSimulation() {
+    if (!currentSelectedStock) return;
+    
+    const amount = parseFloat(document.getElementById('sim-amount').value) || 0;
+    const months = parseInt(document.getElementById('sim-months').value) || 0;
+    const taxType = document.getElementById('sim-tax-type').value;
+    
+    const resultsBox = document.getElementById('sim-results');
+    
+    if (amount <= 0 || months <= 0) {
+        resultsBox.style.display = 'none';
+        return;
+    }
+    
+    resultsBox.style.display = 'block';
+    
+    // Calculate compound interest
+    // Monthly rate = (1 + annual)^(1/12) - 1
+    const monthlyRate = Math.pow(1 + currentSelectedStock.cagr, 1 / 12) - 1;
+    const futureValue = amount * Math.pow(1 + monthlyRate, months);
+    const grossProfit = futureValue - amount;
+    
+    // Fee Calculation (Rakuten Securities spec approx)
+    let fee = 0;
+    const { feeType } = currentSelectedStock;
+    
+    if (feeType === 'us_stock') {
+        // Buy fee: 0.495% max 22 USD. Let's assume 1 USD = 150 JPY -> 3300 JPY approx max
+        const maxFeeJpy = 3300;
+        let buyFee = amount * 0.00495;
+        if (buyFee > maxFeeJpy) buyFee = maxFeeJpy;
+        
+        let sellFee = futureValue * 0.00495;
+        if (sellFee > maxFeeJpy) sellFee = maxFeeJpy;
+        
+        fee = buyFee + sellFee;
+    } else if (feeType === 'us_stock_free' || feeType === 'domestic_stock' || feeType === 'domestic_fund') {
+        fee = 0;
+    }
+    
+    // Tax Calculation
+    const taxRate = taxType === 'taxable' ? 0.20315 : 0;
+    let taxableProfit = grossProfit - fee;
+    if (taxableProfit < 0) taxableProfit = 0;
+    
+    const tax = taxableProfit * taxRate;
+    const netProfit = grossProfit - fee - tax;
+    
+    // Update UI
+    document.getElementById('res-sim-future').textContent = `${formatCurrency(Math.floor(futureValue))} 円`;
+    document.getElementById('res-sim-gross').textContent = `+${formatCurrency(Math.floor(grossProfit))} 円`;
+    document.getElementById('res-sim-fee').textContent = `-${formatCurrency(Math.floor(fee))} 円`;
+    document.getElementById('res-sim-tax').textContent = `-${formatCurrency(Math.floor(tax))} 円`;
+    document.getElementById('res-sim-net').innerHTML = `+${formatCurrency(Math.floor(netProfit))} <span class="unit">円</span>`;
 }
